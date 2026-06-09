@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ecomme Logic (Dynamic Infrastructure, Access Control & Storage Pipeline)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+/* Base Theme Tokens & CSS Variables matching layout */
+:root {
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-background-primary: #ffffff;
+  --color-background-secondary: #f8fafc;
+  --color-background-tertiary: #f1f5f9;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #64748b;
+  --color-border-primary: #e2e8f0;
+  --color-border-secondary: #cbd5e1;
+  --color-border-tertiary: #cbd5e1;
+  --color-text-info: #185FA5;
+  --color-background-info: #e6f1fb;
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 12px;
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans); background:var(--color-background-tertiary); color:var(--color-text-primary)}
+.app{min-height:600px;background:var(--color-background-tertiary); display:none;}
+.app.active{display:block;}
+
+/* Dedicated Gatekeeper Login Portal Screen Styling */
+.login-screen { display: flex; min-height: 100vh; align-items: center; justify-content: center; background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); padding: 20px; }
+.login-screen.hidden { display: none; }
+.login-box { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 32px; width: 100%; max-width: 400px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05); }
+.login-logo { font-size: 22px; font-weight: 600; color: var(--color-text-primary); display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 6px; text-align: center; }
+.login-logo i { color: #185FA5; font-size: 26px; }
+.login-subtitle { font-size: 13px; color: var(--text-secondary); text-align: center; margin-bottom: 24px; }
+.login-error { color: #a32d2d; background: #fcebeb; font-size: 12px; padding: 8px 12px; border-radius: var(--border-radius-md); margin-bottom: 14px; display: none; font-weight: 500; }
+
+/* Navigation & Layout elements */
+.topbar{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:15px;}
+.logo{font-size:16px;font-weight:500;color:var(--color-text-primary);display:flex;align-items:center;gap:8px;flex-shrink: 0;}
+.logo i{color:#185FA5;font-size:20px}
+.nav{display:flex;gap:4px;overflow-x: auto;white-space: nowrap;-webkit-overflow-scrolling: touch;padding-bottom: 4px;}
+.nav-btn{background:none;border:none;padding:7px 14px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;color:var(--color-text-secondary);display:flex;align-items:center;gap:6px;transition:background 0.15s;flex-shrink: 0;}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.nav-btn.active{background:var(--color-background-info);color:var(--text-info);font-weight:500}
+
+/* Global Administrative Date Filter Deck styling */
+.global-date-filter-deck { display: none; align-items: center; gap: 6px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); padding: 4px 10px; border-radius: var(--border-radius-md); }
+.global-date-filter-deck label { margin-bottom: 0; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.global-date-filter-deck input[type="date"] { width: 125px; padding: 4px 6px; font-size: 12px; height: 28px; border-radius: var(--border-radius-sm); }
+.clear-filter-btn { background: none; border: none; font-size: 11px; color: #a32d2d; cursor: pointer; font-weight: 500; text-decoration: underline; padding: 0 4px; }
+
+.content{padding:20px}
+.page{display:none}
+.page.active{display:block}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px;flex-wrap:wrap;}
+.section-title{font-size:18px;font-weight:500;color:var(--color-text-primary)}
+
+/* Profile Session Controls Styling */
+.profile-session-zone { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 10px; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: 20px; font-size: 13px; }
+.profile-name-text { font-weight: 600; color: var(--color-text-primary); }
+.logout-btn { background: none; border: none; color: var(--color-text-secondary); cursor: pointer; border-radius: 50%; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+.logout-btn:hover { background: #fcebeb; color: #a32d2d; }
+
+/* Export Panel Interface Styling */
+.export-dropdown-wrapper { position: relative; display: inline-block; }
+.export-menu { position: absolute; right: 0; top: 100%; margin-top: 6px; background: #fff; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); width: 240px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); z-index: 50; display: none; padding: 6px 0; }
+.export-menu.open { display: block; }
+.export-menu-header { font-size: 11px; font-weight: 700; color: var(--color-text-secondary); padding: 6px 14px; text-transform: uppercase; letter-spacing: 0.5px; background: var(--color-background-secondary); }
+.export-menu-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 14px; font-size: 13px; border: none; background: none; text-align: left; cursor: pointer; color: var(--color-text-primary); }
+.export-menu-item:hover { background: var(--color-background-info); color: var(--color-text-info); }
+.export-menu-item i { font-size: 16px; color: var(--color-text-secondary); }
+.export-menu-item:hover i { color: var(--color-text-info); }
+
+/* Standard UI components */
+.btn-primary{background:#185FA5;color:#fff;border:none;padding:8px 16px;border-radius:var(--border-radius-md);font-size:13px;cursor:pointer;display:flex;align-items:center;gap:6px;font-weight:500;white-space:nowrap;}
+.btn-primary:hover{background:#0C447C}
+.btn-secondary { background:#fff; color:var(--color-text-primary); border:0.5px solid var(--color-border-secondary); padding:8px 14px; border-radius:var(--border-radius-md); font-size:13px; cursor:pointer; display:flex; align-items:center; gap:6px; font-weight:500; white-space:nowrap; }
+.btn-secondary:hover { background:var(--color-background-secondary); }
+.btn-outline { background:none; border:0.5px solid var(--color-border-secondary); padding:8px 14px; border-radius:var(--border-radius-md); font-size:13px; cursor:pointer; color:var(--color-text-secondary); white-space:nowrap; }
+.btn-outline:hover { background:var(--color-background-secondary); color:var(--color-text-primary); }
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px;margin-bottom:16px}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.metric{border-radius:var(--border-radius-md);padding:14px;background:#fff;border:0.5px solid var(--color-border-tertiary)}
+.metric-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:6px}
+.metric-value{font-size:22px;font-weight:500;color:var(--color-text-primary)}
+.metric-sub{font-size:12px;color:var(--color-text-secondary);margin-top:2px}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-pending{background:#FAEEDA;color:#854F0B}
+.badge-inprogress{background:#E6F1FB;color:#185FA5}
+.badge-done{background:#EAF3DE;color:#3B6D11}
+.badge-blocked{background:#FCEBEB;color:#A32D2D}
+.badge-review{background:#EEEDFE;color:#3C3489}
+.badge-admin{background:#E2ECF7;color:#0F4C81}
+.table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:8px 12px;font-weight:500;color:var(--color-text-secondary);font-size:12px;background:var(--color-background-secondary);border-bottom:0.5px solid var(--color-border-tertiary);white-space:nowrap;}
+td{padding:10px 12px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary)}
+tr:hover td{background:var(--color-background-secondary)}
+
+.task-checkbox-toggle { width: 16px; height: 16px; cursor: pointer; accent-color: #185FA5; }
+.progress-bar{height:6px;background:var(--color-background-secondary);border-radius:3px;overflow:hidden;min-width:80px}
+.progress-fill{height:100%;border-radius:3px;background:#185FA5;transition:width 0.3s}
+.progress-fill.warn{background:#BA7517}
+.progress-fill.danger{background:#E24B4A}
+.progress-fill.success{background:#639922}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;z-index:100;display:none;padding:15px;}
+.modal-overlay.open{display:flex}
+.modal{background:var(--color-background-primary);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);padding:24px;width:480px;max-width:100%;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:16px;font-weight:500;margin-bottom:20px;color:var(--color-text-primary)}
+.form-group{margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--color-text-secondary);margin-bottom:5px;font-weight:500}
+input,select,textarea{width:100%;padding:8px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary);font-family:var(--font-sans)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#185FA5}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:0.5px solid var(--color-border-tertiary)}
+.filter-bar{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-btn{background:none;border:0.5px solid var(--color-border-secondary);padding:5px 12px;border-radius:20px;font-size:12px;cursor:pointer;color:var(--color-text-secondary);white-space:nowrap;}
+.filter-btn.active{background:#185FA5;color:#fff;border-color:#185FA5}
+.client-tag{display:inline-flex;align-items:center;padding:2px 8px;background:#E6F1FB;color:#185FA5;border-radius:var(--border-radius-md);font-size:12px}
+.kanban{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;align-items:start}
+.k-col { background: var(--color-background-secondary); border-radius: var(--border-radius-lg); padding: 12px; width: 100%; min-width: 0; }
+.k-col-header{font-size:12px;font-weight:500;color:var(--color-text-secondary);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.k-count{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:20px;padding:1px 7px;font-size:11px;color:var(--color-text-secondary)}
+.k-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:10px;margin-bottom:8px}
+.k-card-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px;line-height:1.4}
+.k-card-meta{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.month-tabs{display:flex;gap:4px;margin-bottom:16px;flex-wrap:wrap}
+.month-tab{background:none;border:0.5px solid var(--color-border-secondary);padding:5px 12px;border-radius:var(--border-radius-md);font-size:12px;cursor:pointer;color:var(--color-text-secondary)}
+.month-tab.active{background:#185FA5;color:#fff;border-color:#185FA5}
+.target-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.target-card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:16px}
+.target-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.target-client{font-size:14px;font-weight:500;color:var(--color-text-primary)}
+.target-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.target-row:last-child{border-bottom:none}
+.target-label{font-size:12px;color:var(--color-text-secondary)}
+.target-val{font-size:13px;font-weight:500;color:var(--color-text-primary)}
+.achieved{color:#3B6D11}
+.icon-btn{background:none;border:none;cursor:pointer;color:var(--color-text-secondary);padding:4px;border-radius:var(--border-radius-md);line-height:1}
+.icon-btn:hover{background:var(--color-background-secondary);color:var(--color-text-primary)}
+.empty-state{text-align:center;padding:40px;color:var(--color-text-secondary)}
+.empty-state i{font-size:32px;margin-bottom:8px;display:block;opacity:0.4}
+.search-input{width:220px;padding:7px 10px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);font-size:13px;background:var(--color-background-primary);color:var(--color-text-primary)}
+
+.fin-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+.pl-table td { padding: 12px; font-size: 13px; }
+.pl-section-row { background: var(--color-background-secondary); font-weight: 600; }
+.pl-total-row { border-top: 2px solid var(--color-text-primary); border-bottom: 2px double var(--color-text-primary); font-weight: bold; font-size: 14px; }
+.txt-income { color: #3B6D11 !important; font-weight: 500; }
+.txt-expense { color: #A32D2D !important; font-weight: 500; }
+
+.attachment-link-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; background: #f1f5f9; border: 0.5px solid #cbd5e1; border-radius: 4px; font-size: 11px; text-decoration: none; color: #185FA5; font-weight: 500; margin-top: 4px; }
+.attachment-link-btn:hover { background: #e6f1fb; }
+
+/* Role Elevation Sizer Switcher elements */
+.role-badge-clickable { cursor: pointer; border: 0.5px solid #cbd5e1; font-weight: 600; transition: all 0.2s; }
+.role-badge-clickable:hover { box-shadow: 0 2px 4px rgba(0,0,0,0.1); transform: translateY(-1px); }
+
+/* Custom formatting targeted specifically for PDF printing wrappers */
+.pdf-print-container { padding: 30px; background: #ffffff; color: #000000; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+.pdf-header-block { border-bottom: 3px solid #185FA5; padding-bottom: 12px; margin-bottom: 20px; }
+.pdf-title { font-size: 24px; font-weight: bold; color: #111; }
+.pdf-meta-text { font-size: 12px; color: #555; margin-top: 4px; }
+
+/* Custom Alert Popup Styling */
+.action-popup {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: #0f172a;
+  color: #ffffff;
+  padding: 12px 20px;
+  border-radius: var(--border-radius-md);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 1000;
+  font-size: 13px;
+  transform: translateY(-20px);
+  opacity: 0;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.action-popup.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+.action-popup i {
+  color: #4ade80;
+  font-size: 18px;
+}
+
+/* Mobile Responsive Adjustments */
+@media (max-width: 768px) {
+  .topbar { flex-direction: column; align-items: flex-start; padding: 12px; gap: 12px; }
+  .topbar > div: style-container { width: 100%; }
+  .topbar > div:last-child { width: 100%; flex-wrap: wrap; justify-content: space-between; }
+  .nav { width: 100%; margin: 4px 0; }
+  .global-date-filter-deck { width: 100%; justify-content: space-between; }
+  .global-date-filter-deck input[type="date"] { width: 35%; }
+  .metric-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .page[id="page-dashboard"] > div > div { grid-template-columns: 1fr !important; }
+  .fin-grid { grid-template-columns: 1fr; }
+  .kanban { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; gap: 0; }
+  .search-input { width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div id="action-toast-popup" class="action-popup">
+  <i class="ti ti-circle-check"></i>
+  <span id="action-toast-message">Action processed successfully!</span>
+</div>
+
+<div class="login-screen" id="login-view-portal">
+  <div class="login-box">
+    <div class="login-logo"><i class="ti ti-target" aria-hidden="true"></i> Ecomme Logic</div>
+    <div class="login-subtitle">Secure Account Sign In (Local Mode)</div>
+    <div class="login-error" id="login-error-msg">Invalid Username or Profile Password.</div>
+    <div class="form-group">
+      <label for="login-username">Username Account / Email</label>
+      <input type="text" id="login-username" placeholder="e.g. admin">
+    </div>
+    <div class="form-group" style="margin-bottom: 20px;">
+      <label for="login-password">Password Profile Pin</label>
+      <input type="password" id="login-password" placeholder="••••••••">
+    </div>
+    <button class="btn-primary" style="width: 100%; justify-content: center; padding: 10px;" onclick="triggerSecureLogin()">
+      Sign In to Portal Workspace
+    </button>
+  </div>
+</div>
+
+<div class="app" id="main-application-view">
+<div class="topbar">
+  <div class="logo"><i class="ti ti-target" aria-hidden="true"></i> Ecomme Logic</div>
+  
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchPage('dashboard')" id="nav-dashboard"><i class="ti ti-layout-dashboard" aria-hidden="true"></i> Dashboard</button>
+    <button class="nav-btn" onclick="switchPage('targets')" id="nav-targets"><i class="ti ti-chart-bar" aria-hidden="true"></i> Targets</button>
+    <button class="nav-btn" onclick="switchPage('tasks')" id="nav-tasks"><i class="ti ti-checklist" aria-hidden="true"></i> Tasks</button>
+    <button class="nav-btn" onclick="switchPage('kanban')" id="nav-kanban"><i class="ti ti-columns" aria-hidden="true"></i> Board</button>
+    <button class="nav-btn" onclick="switchPage('financials')" id="nav-financials" style="display:none;"><i class="ti ti-wallet" aria-hidden="true"></i> Financials</button>
+    <button class="nav-btn" onclick="switchPage('clients')" id="nav-clients" style="display:none;"><i class="ti ti-building" aria-hidden="true"></i> Clients</button>
+    <button class="nav-btn" onclick="switchPage('employees')" id="nav-employees" style="display:none;"><i class="ti ti-users" aria-hidden="true"></i> Users</button>
+  </div>
+
+  <div class="global-date-filter-deck" id="admin-global-date-slicer">
+    <div>
+      <label for="g-start-date">From:</label>
+      <input type="date" id="g-start-date">
+    </div>
+    <div>
+      <label for="g-end-date">To:</label>
+      <input type="date" id="g-end-date">
+    </div>
+    <button class="clear-filter-btn" onclick="resetGlobalDateFilters()">Clear</button>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <button class="btn-secondary" id="admin-universal-pdf-print-btn" onclick="triggerUniversalActivePagePDFExport()" style="display:none; background:#f8fafc; border-color:#cbd5e1; color:#0f172a;">
+      <i class="ti ti-file-type-pdf" style="color:#bd2130;"></i> Print PDF Report
+    </button>
+
+    <div class="profile-session-zone">
+      <span class="profile-name-text" id="logged-user-display">Admin</span>
+      <button class="logout-btn" title="Sign Out Securely" onclick="triggerSecureLogout()"><i class="ti ti-logout" aria-hidden="true"></i></button>
+    </div>
+    <button class="btn-primary" id="global-add-task-header-btn" onclick="openQuickAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add Task</button>
+  </div>
+</div>
+
+<div class="content">
+
+<div class="page active" id="page-dashboard">
+  <div id="pdf-printable-dashboard-scope">
+    <div class="metric-grid" id="metrics-grid"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div style="font-size:14px;font-weight:500;margin-bottom:12px;color:var(--color-text-primary)">Client targets overview</div>
+        <div id="dash-targets"></div>
+      </div>
+      <div class="card">
+        <div style="font-size:14px;font-weight:500;margin-bottom:12px;color:var(--color-text-primary)" id="dashboard-recent-title">Recent tasks</div>
+        <div id="dash-tasks"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-targets">
+  <div class="section-header">
+    <div class="section-title">Monthly client targets</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="target-year-sel" style="width:105px" onchange="renderTargetsPage()"></select>
+      <button class="btn-primary" id="add-target-action-btn" onclick="openTargetModal()"><i class="ti ti-plus" aria-hidden="true"></i> Add target</button>
+    </div>
+  </div>
+  <div class="month-tabs" id="month-tabs"></div>
+  <div id="pdf-printable-targets-scope">
+    <div class="target-grid" id="target-grid"></div>
+  </div>
+</div>
+
+<div class="page" id="page-tasks">
+  <div class="section-header">
+    <div class="section-title" id="tasks-page-header-title">All tasks</div>
+    <button class="btn-primary" id="add-task-inline-btn" onclick="openQuickAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add task</button>
+  </div>
+  <div class="filter-bar" id="tasks-ui-filters-row">
+    <input class="search-input" placeholder="Search tasks..." id="task-search" oninput="renderTasksPage()">
+    <button class="filter-btn active" data-filter="all" onclick="setFilter(this,'all')">All</button>
+    <button class="filter-btn" data-filter="Pending" onclick="setFilter(this,'Pending')">Pending</button>
+    <button class="filter-btn" data-filter="In Progress" onclick="setFilter(this,'In Progress')">In Progress</button>
+    <button class="filter-btn" data-filter="Done" onclick="setFilter(this,'Done')">Done</button>
+    <button class="filter-btn" data-filter="Blocked" onclick="setFilter(this,'Blocked')">Blocked</button>
+    <button class="filter-btn" data-filter="Review" onclick="setFilter(this,'Review')">Review</button>
+  </div>
+  <div class="card style-container" style="padding:0;overflow:hidden" id="pdf-printable-tasks-scope">
+    <div class="table-responsive">
+      <table id="tasks-table">
+        <thead><tr>
+          <th style="width:45px; text-align:center;" class="hide-on-pdf">Status</th>
+          <th>Task</th><th>Client</th><th>Assigned to</th><th>Due</th><th>Type</th><th>Label</th><th style="width:40px" class="hide-on-pdf" id="task-table-action-header"></th>
+        </tr></thead>
+        <tbody id="tasks-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-kanban">
+  <div class="section-header">
+    <div class="section-title" id="board-page-header-title">Task board</div>
+    <select id="kanban-client-filter" style="width:160px" onchange="renderKanban()">
+      <option value="">All clients</option>
+    </select>
+  </div>
+  <div id="pdf-printable-kanban-scope">
+    <div class="kanban" id="kanban-board"></div>
+  </div>
+</div>
+
+<div class="page" id="page-financials">
+  <div class="section-header">
+    <div class="section-title">Corporate Financial Accounting Portal (P&L Ledger)</div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+      
+      <div class="export-dropdown-wrapper">
+        <button class="btn-secondary" onclick="toggleExportMenu(event)">
+          <i class="ti ti-download"></i> Export Data Logs <i class="ti ti-chevron-down" style="font-size:11px;"></i>
+        </button>
+        <div class="export-menu" id="fin-export-menu">
+          <div class="export-menu-header">Profit & Loss Statement</div>
+          <button class="export-menu-item" onclick="exportPLToExcel()"><i class="ti ti-file-spreadsheet" style="color:#1e7e34;"></i> Download P&L as Excel (.xlsx)</button>
+          <button class="export-menu-item" onclick="exportPLToPDF()"><i class="ti ti-file-type-pdf" style="color:#bd2130;"></i> Download P&L as PDF (.pdf)</button>
+          
+          <div class="export-menu-header" style="border-top:0.5px solid var(--color-border-primary); margin-top:4px;">Customer Ledger Log</div>
+          <button class="export-menu-item" onclick="exportLedgerToExcel()"><i class="ti ti-file-spreadsheet" style="color:#1e7e34;"></i> Download Statement as Excel</button>
+          <button class="export-menu-item" onclick="exportLedgerToPDF()"><i class="ti ti-file-type-pdf" style="color:#bd2130;"></i> Download Statement as PDF</button>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="openFinancialModal('Income')" style="background:#2e7d32;"><i class="ti ti-square-plus"></i> Record Income Entry</button>
+      <button class="btn-primary" onclick="openFinancialModal('Expense')" style="background:#c62828;"><i class="ti ti-square-minus"></i> Record Expense Entry</button>
+    </div>
+  </div>
+
+  <div id="pdf-printable-financials-scope">
+    <div class="metric-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+      <div class="metric"><div class="metric-label">Gross Revenue Receipts (Income)</div><div class="metric-value txt-income" id="fin-metric-income">Rs. 0</div></div>
+      <div class="metric"><div class="metric-label">Operating Disbursements (Expenses)</div><div class="metric-value txt-expense" id="fin-metric-expense">Rs. 0</div></div>
+      <div class="metric"><div class="metric-label">Net Profit Yield Margin</div><div class="metric-value" id="fin-metric-profit" style="font-weight:700;">Rs. 0</div></div>
+    </div>
+
+    <div class="fin-grid">
+      <div class="card" style="padding: 20px;" id="pl-statement-card-node">
+        <div style="font-weight: 600; font-size: 15px; margin-bottom: 14px; color: var(--color-text-primary); display: flex; align-items: center; gap: 6px;"><i class="ti ti-report-money" style="color:#185FA5;"></i> Statement of Profit and Loss (P&L)</div>
+        <div class="table-responsive">
+          <table class="pl-table">
+            <thead>
+              <tr><th>Account Ledger Category</th><th style="text-align: right;">Amount (Rs.)</th></tr>
+            </thead>
+            <tbody id="pl-statement-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="padding: 0; overflow: hidden; display: flex; flex-direction: column;" id="ledger-log-card-node">
+        <div style="font-weight: 600; font-size: 15px; padding: 16px; border-bottom: 0.5px solid var(--color-border-tertiary); color: var(--color-text-primary);">Audit Trail Transaction Ledger Log</div>
+        <div style="overflow-y: auto; max-height: 400px;" class="table-responsive">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Type</th><th>Allocation Reference</th><th>Amount</th><th style="width: 40px;" class="hide-on-pdf"></th></tr>
+            </thead>
+            <tbody id="financial-ledger-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-clients">
+  <div class="section-header">
+    <div class="section-title">Dynamic Corporate Client Portfolio Asset Pool</div>
+    <button class="btn-primary" onclick="openClientModal()"><i class="ti ti-plus" aria-hidden="true"></i> Register New Client</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Client Reference Label Identifier</th>
+            <th style="width: 100px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="clients-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="page" id="page-employees">
+  <div class="section-header">
+    <div class="section-title">User Account System Access Security Directory</div>
+    <button class="btn-primary" onclick="openEmployeeModal()"><i class="ti ti-user-plus" aria-hidden="true"></i> Create User Profile Account</button>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Full Name / Resource</th>
+            <th>Account Username login</th>
+            <th>Security Access Password</th>
+            <th style="text-align: center; width: 150px;">Clearance Access Role</th>
+            <th style="width: 80px; text-align: center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="employees-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<div class="modal-overlay" id="financial-modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="fin-modal-title">Record Financial Voucher Transaction</div>
+    <div class="form-group"><label>Transaction Flow Type</label><input type="text" id="f-type-display" readonly style="font-weight:600; background:var(--color-background-secondary)"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Voucher Amount (PKR / Rs.) *</label><input type="number" id="f-amount" placeholder="e.g. 75000"></div>
+      <div class="form-group"><label>Date of Settlement *</label><input type="date" id="f-date"></div>
+    </div>
+    <div class="form-group" id="client-alloc-select-block"><label>Source Client Assignment Asset Pool *</label><select id="f-client-alloc"></select></div>
+    <div class="form-group" id="expense-cat-select-block"><label>Expense Operational Cost Ledger Category *</label><select id="f-expense-cat"></select></div>
+    <div class="form-group"><label>Voucher Notes / Memo Narrative</label><input type="text" id="f-notes" placeholder="e.g. Received via Bank Transfer"></div>
+    
+    <div class="form-group">
+      <label for="f-attachment">Upload Voucher Receipt / Invoice (Image or PDF)</label>
+      <input type="file" id="f-attachment" accept="image/*,application/pdf" style="padding:5px;">
+      <div style="font-size: 11px; color: var(--color-text-secondary); margin-top: 4px;">Supported files: PNG, JPG, JPEG, or PDF</div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn-primary" id="f-submit-btn" onclick="saveFinancialEntry()"><i class="ti ti-check" aria-hidden="true"></i> Post Transaction</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="task-modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="task-modal-title">Add new task</div>
+    <div class="form-group"><label>Task title *</label><input id="t-title" placeholder="e.g. Set up Facebook ads campaign"></div>
+    <div class="form-row">
+      <div class="form-group"><label>Client *</label><select id="t-client"><option value="">Select client</option></select></div>
+      <div class="form-group"><label>Assign to *</label><select id="t-assign"><option value="">Select member</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Status</label>
+        <select id="t-status">
+          <option>Pending</option><option>In Progress</option><option>Done</option><option>Blocked</option><option>Review</option>
+        </select>
+      </div>
+      <div class="form-group"><label>Type</label><select id="t-type"><option>Daily</option><option>Weekly</option><option>Monthly</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Due date</label><input type="date" id="t-due"></div>
+      <div class="form-group"><label>Priority</label><select id="t-priority"><option>Normal</option><option>High</option><option>Low</option></select></div>
+    </div>
+    <div class="form-group"><label>Notes</label><textarea id="t-notes" rows="3" placeholder="Any additional details..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn-primary" onclick="saveTask()"><i class="ti ti-check" aria-hidden="true"></i> Save task</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="target-modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="target-modal-header-text">Set client target</div>
+    <div class="form-row">
+      <div class="form-group"><label>Client *</label><select id="tgt-client"><option value="">Select client</option></select></div>
+      <div class="form-group"><label>Month</label>
+        <select id="tgt-month">
+          <option>January</option><option>February</option><option>March</option><option>April</option>
+          <option>May</option><option selected>June</option><option>July</option><option>August</option>
+          <option>September</option><option>October</option><option>November</option><option>December</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Sales target</label><input id="tgt-sales" type="number" placeholder="e.g. 300000"></div>
+      <div class="form-group"><label>Profit target</label><input id="tgt-profit" type="number" placeholder="e.g. 50000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Sales achieved</label><input id="tgt-sales-ach" type="number" placeholder="0"></div>
+      <div class="form-group"><label>Profit achieved</label><input id="tgt-profit-ach" type="number" placeholder="0"></div>
+    </div>
+    <div class="form-group">
+      <label for="tgt-instructions">Target instructions text</label>
+      <textarea id="tgt-instructions" rows="3" placeholder="Enter target workflow guidelines or operational parameters..."></textarea>
+    </div>
+    <div class="form-group"><label>Notes / custom target</label><input id="tgt-notes" placeholder="e.g. Notes..."></div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn-primary" onclick="saveTarget()"><i class="ti ti-check" aria-hidden="true"></i> Save target</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="client-modal-overlay">
+  <div class="modal">
+    <div class="modal-title">Register New Corporate Portfolio Client</div>
+    <div class="form-group">
+      <label for="c-name">Client Designation / Company Name *</label>
+      <input type="text" id="c-name" placeholder="e.g. PickToo or Chad Canada">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn-primary" onclick="saveClient()"><i class="ti ti-check"></i> Register Client Entry</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="employee-modal-overlay">
+  <div class="modal">
+    <div class="modal-title" id="employee-modal-title">Create User Profile Account</div>
+    <div class="form-group"><label>Full User Name *</label><input type="text" id="emp-name" placeholder="e.g. Faizan"></div>
+    <div class="form-group"><label>Portal Login Username *</label><input type="text" id="emp-username" placeholder="e.g. faizan123"></div>
+    <div class="form-group"><label>Secure System Password *</label><input type="text" id="emp-password" placeholder="Create secure entry pin"></div>
+    <div class="form-group">
+      <label for="emp-role">Default Privilege Clearance *</label>
+      <select id="emp-role">
+        <option value="employee">Standard Operational Employee</option>
+        <option value="admin">System Workspace Administrator</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-outline" onclick="closeModals()">Cancel</button>
+      <button class="btn-primary" onclick="saveEmployee()"><i class="ti ti-check" aria-hidden="true"></i> Save Profile Account</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const EXPENSE_CATEGORIES = ['Salaries & Bonuses', 'Office Utilities & Rent', 'Software Subscriptions & APIs', 'Hardware & Equipment', 'Marketing & Ads Spend', 'Miscellaneous Costs'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let clientsList = [];
+let systemUsers = [];
+let tasks = [];
+let targets = [];
+let financialEntries = [];
+
+let activeUserSession = null; 
+let taskFilter = 'all';
+let activeMonth = 'June';
+let editingTaskId = null;
+let editingTargetId = null;
+let editingEmployeeUsername = null;
+let transactionFlowType = 'Income'; 
+
+function fmt(n){if(!n||n===0)return '—';if(n>=100000)return (n/100000).toFixed(1)+' Lac';if(n>=1000)return (n/1000).toFixed(0)+'K';return n}
+function fmtCurrency(n){ return "Rs. " + Number(n).toLocaleString('en-IN'); }
+
+function statusBadge(s){
+  const m={'Pending':'badge-pending','In Progress':'badge-inprogress','Done':'badge-done','Blocked':'badge-blocked','Review':'badge-review'};
+  return `<span class="badge ${m[s]||'badge-pending'}">${s}</span>`;
+}
+
+// Global Notification Toast Call Engine
+function showActionToast(message) {
+  const toast = document.getElementById('action-toast-popup');
+  const toastMsg = document.getElementById('action-toast-message');
+  toastMsg.textContent = message;
+  toast.classList.add('show');
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3500);
+}
+
+// ── GOOGLE SHEETS BACKEND CONFIGURATION ───────────────────
+// Paste your deployed Web App URL here after following the setup guide.
+const GS_API_URL = 'https://script.google.com/macros/s/AKfycbwPfV1ASBbUIo6NdJG6l-ZPzp_qX9ed10aHsrfieQc8Grd5AyRxkAElRfYFzE6NHsXD/exec'
+;
+
+// ── API HELPERS ────────────────────────────────────────────ss
+async function gsGet(params) {
+  const url = GS_API_URL + '?' + new URLSearchParams(params).toString();
+  const res = await fetch(url);
+  return res.json();
+}
+
+async function gsPost(body) {
+  const res = await fetch(GS_API_URL, {
+    method: 'POST',
+    body: JSON.stringify(body)
+  });
+  return res.json();
+}
+
+// ── LOADING OVERLAY HELPERS ────────────────────────────────
+function showLoadingOverlay(msg) {
+  let el = document.getElementById('gs-loading-overlay');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'gs-loading-overlay';
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(255,255,255,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;gap:12px;font-size:14px;color:#185FA5;font-family:system-ui,sans-serif;';
+    el.innerHTML = '<div style="width:32px;height:32px;border:3px solid #e2e8f0;border-top-color:#185FA5;border-radius:50%;animation:gs-spin 0.7s linear infinite"></div><span id="gs-loading-msg">Loading…</span>';
+    const style = document.createElement('style');
+    style.textContent = '@keyframes gs-spin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(style);
+    document.body.appendChild(el);
+  }
+  document.getElementById('gs-loading-msg').textContent = msg || 'Connecting to Google Sheets…';
+  el.style.display = 'flex';
+}
+
+function hideLoadingOverlay() {
+  const el = document.getElementById('gs-loading-overlay');
+  if (el) el.style.display = 'none';
+}
+
+// ── SAVE: upsert one record to a sheet ─────────────────────
+async function saveLocalData(sheetKey, allRecords) {
+  // Called after every mutation with the full array.
+  // We sync only the last-modified record for speed,
+  // but fall back to a bulk write on first-time migration.
+  // Actual upsert calls come from the specific save functions below.
+}
+
+// Individual record upsert (called from save* functions)
+async function gsUpsert(sheetKey, record) {
+  const result = await gsPost({ action: 'upsert', sheet: sheetKey, data: record });
+  if (!result.ok) console.error('gsUpsert error:', result.error);
+  return result;
+}
+
+// Individual record delete
+async function gsDelete(sheetKey, id, username) {
+  const result = await gsPost({ action: 'delete', sheet: sheetKey, id: String(id), username });
+  if (!result.ok) console.error('gsDelete error:', result.error);
+  return result;
+}
+
+// ── LOAD ALL DATA FROM SHEETS ON APP START ─────────────────
+async function loadLocalData() {
+  showLoadingOverlay('Connecting to Google Sheets…');
+
+  try {
+    const result = await gsGet({ action: 'loadAll' });
+
+    if (!result.ok) {
+      alert('Could not connect to Google Sheets.\n\nError: ' + result.error + '\n\nMake sure you pasted the correct Web App URL in GS_API_URL.');
+      hideLoadingOverlay();
+      return;
+    }
+
+    clientsList        = result.clients    || [];
+    systemUsers        = result.users      || [];
+    tasks              = result.tasks      || [];
+    targets            = result.targets    || [];
+    financialEntries   = result.financials || [];
+
+    // Convert numeric strings back to numbers where needed
+    targets = targets.map(t => ({
+      ...t,
+      sales:     parseFloat(t.sales)     || 0,
+      profit:    parseFloat(t.profit)    || 0,
+      salesAch:  parseFloat(t.salesAch)  || 0,
+      profitAch: parseFloat(t.profitAch) || 0
+    }));
+    financialEntries = financialEntries.map(e => ({
+      ...e,
+      amount: parseFloat(e.amount) || 0
+    }));
+
+    // Sort clients alphabetically
+    clientsList.sort((a, b) => a.name.localeCompare(b.name));
+
+    initSelects();
+
+    // Setup Year Selector (fixed: no more year 3000 loop)
+    const yearSelectorNode = document.getElementById('target-year-sel');
+    if (yearSelectorNode) {
+      const cur = new Date().getFullYear();
+      let html = '';
+      for (let y = cur - 3; y <= cur + 5; y++) {
+        html += `<option value="${y}" ${y === cur ? 'selected' : ''}>${y}</option>`;
+      }
+      yearSelectorNode.innerHTML = html;
+    }
+
+    if (activeUserSession) {
+      refreshActiveUIPages();
+    }
+
+    showActionToast('Data loaded from Google Sheets.');
+  } catch (err) {
+    alert('Network error connecting to Google Sheets:\n' + err.message + '\n\nCheck that your Web App URL is correct and the script is deployed as "Anyone" access.');
+    console.error(err);
+  } finally {
+    hideLoadingOverlay();
+  }
+}
+
+// Global Date Filter Evaluator Logic
+function itemPassesGlobalDateFilter(itemDateString) {
+  if (!activeUserSession || activeUserSession.role !== 'admin') return true; 
+  
+  const startVal = document.getElementById('g-start-date').value;
+  const endVal = document.getElementById('g-end-date').value;
+  
+  if (!startVal && !endVal) return true; 
+  if (!itemDateString) return false; 
+  
+  const itemDate = new Date(itemDateString);
+  itemDate.setHours(0,0,0,0);
+  
+  if (startVal) {
+    const startDate = new Date(startVal);
+    startDate.setHours(0,0,0,0);
+    if (itemDate < startDate) return false;
+  }
+  
+  if (endVal) {
+    const endDate = new Date(endVal);
+    endDate.setHours(0,0,0,0);
+    if (itemDate > endDate) return false;
+  }
+  
+  return true;
+}
+
+function targetPassesGlobalDateFilter(tgtItem) {
+  if (!activeUserSession || activeUserSession.role !== 'admin') return true;
+  
+  const startVal = document.getElementById('g-start-date').value;
+  const endVal = document.getElementById('g-end-date').value;
+  
+  if (!startVal && !endVal) return true;
+  
+  const monthIndex = MONTHS.indexOf(tgtItem.month);
+  const year = parseInt(tgtItem.year) || new Date().getFullYear();
+  if (monthIndex === -1) return true;
+  
+  const targetDateStart = new Date(year, monthIndex, 1);
+  const targetDateEnd = new Date(year, monthIndex + 1, 0); 
+  
+  if (startVal) {
+    const filterStart = new Date(startVal);
+    filterStart.setHours(0,0,0,0);
+    if (targetDateEnd < filterStart) return false;
+  }
+  if (endVal) {
+    const filterEnd = new Date(endVal);
+    filterEnd.setHours(0,0,0,0);
+    if (targetDateStart > filterEnd) return false;
+  }
+  return true;
+}
+
+window.resetGlobalDateFilters = function() {
+  document.getElementById('g-start-date').value = '';
+  document.getElementById('g-end-date').value = '';
+  refreshActiveUIPages();
+};
+
+document.getElementById('g-start-date').addEventListener('change', refreshActiveUIPages);
+document.getElementById('g-end-date').addEventListener('change', refreshActiveUIPages);
+
+function initSelects() {
+  const pureNames = clientsList.map(c => c.name);
+  ['t-client','tgt-client','kanban-client-filter','f-client-alloc'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    const extra=id==='kanban-client-filter'?'<option value="">All clients</option>':id==='f-client-alloc'?'<option value="">Select client pool</option>':'<option value="">Select client</option>';
+    el.innerHTML=extra+pureNames.map(c=>`<option>${c}</option>`).join('');
+  });
+  const expCatEl = document.getElementById('f-expense-cat');
+  if(expCatEl) expCatEl.innerHTML = '<option value="">Select category</option>' + EXPENSE_CATEGORIES.map(cat => `<option>${cat}</option>`).join('');
+  const assignSelector = document.getElementById('t-assign');
+  if(assignSelector) assignSelector.innerHTML = '<option value="">Select member</option>' + systemUsers.filter(u => u.role === 'employee').map(m=>`<option>${m.name}</option>`).join('');
+}
+
+function triggerSecureLogin() {
+  const userIn = document.getElementById('login-username').value.trim().toLowerCase();
+  const passIn = document.getElementById('login-password').value;
+  const errorBox = document.getElementById('login-error-msg');
+  const matchedUser = systemUsers.find(u => u.username.toLowerCase() === userIn && u.password === passIn);
+  
+  if(matchedUser) {
+    activeUserSession = matchedUser;
+    errorBox.style.display = 'none';
+    enforceRoleBasedSecurity(matchedUser);
+    document.getElementById('login-view-portal').classList.add('hidden');
+    document.getElementById('main-application-view').classList.add('active');
+    switchPage('dashboard');
+  } else {
+    errorBox.style.display = 'block';
+  }
+}
+
+function triggerSecureLogout() {
+  activeUserSession = null;
+  resetGlobalDateFilters();
+  document.getElementById('login-username').value = '';
+  document.getElementById('login-password').value = '';
+  document.getElementById('login-error-msg').style.display = 'none';
+  document.getElementById('main-application-view').classList.remove('active');
+  document.getElementById('login-view-portal').classList.remove('hidden');
+}
+
+function enforceRoleBasedSecurity(user) {
+  const isAdmin = (user.role === 'admin');
+  document.getElementById('logged-user-display').textContent = isAdmin ? `${user.name} (Admin)` : user.name;
+  document.getElementById('nav-employees').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('nav-financials').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('nav-clients').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('admin-global-date-slicer').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('admin-universal-pdf-print-btn').style.display = isAdmin ? 'inline-flex' : 'none';
+  
+  document.getElementById('global-add-task-header-btn').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('add-target-action-btn').style.display = isAdmin ? 'inline-flex' : 'none';
+  document.getElementById('add-task-inline-btn').style.display = isAdmin ? 'inline-flex' : 'none';
+  
+  document.getElementById('tasks-page-header-title').textContent = isAdmin ? 'All tasks' : `My assigned tasks`;
+  document.getElementById('dashboard-recent-title').textContent = isAdmin ? 'Recent tasks' : 'My recent tasks';
+  document.getElementById('board-page-header-title').textContent = isAdmin ? 'Task board' : `My task board`;
+  document.getElementById('task-table-action-header').style.display = isAdmin ? 'table-cell' : 'none';
+}
+
+function processTaskSecurityIsolationPool() {
+  if(!activeUserSession) return [];
+  let baseSet = (activeUserSession.role === 'admin') ? tasks : tasks.filter(t => t.assign.toLowerCase() === activeUserSession.name.toLowerCase());
+  return baseSet.filter(t => itemPassesGlobalDateFilter(t.due));
+}
+
+async function dynamicCheckboxCompletion(taskId, checkWidget) {
+  const nextStatus = checkWidget.checked ? 'Done' : 'Pending';
+  const taskIndex = tasks.findIndex(t => t.id === taskId.toString());
+  if (taskIndex !== -1) {
+    tasks[taskIndex].status = nextStatus;
+    await gsUpsert('tasks', tasks[taskIndex]);
+    showActionToast(`Task marked ${nextStatus}.`);
+    refreshActiveUIPages();
+  }
+}
+
+function switchPage(p){
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('nav-'+p).classList.add('active');
+  refreshActiveUIPages();
+}
+
+function refreshActiveUIPages() {
+  const activeTabEl = document.querySelector('.nav-btn.active');
+  if(!activeTabEl) return;
+  const p = activeTabEl.id.replace('nav-', '');
+  if(p==='dashboard')renderDashboard();
+  if(p==='targets')renderTargetsPage();
+  if(p==='tasks')renderTasksPage();
+  if(p==='kanban')renderKanban();
+  if(p==='financials')renderFinancialsPage();
+  if(p==='clients')renderClientsPage();
+  if(p==='employees')renderEmployeesPage();
+}
+
+function renderDashboard(){
+  const dataset = processTaskSecurityIsolationPool();
+  const total=dataset.length;
+  const done=dataset.filter(t=>t.status==='Done').length;
+  const blocked=dataset.filter(t=>t.status==='Blocked').length;
+  
+  const filteredTargets = targets.filter(targetPassesGlobalDateFilter);
+  const activeTargetsCount = filteredTargets.filter(t => t.month === activeMonth).length;
+  
+  document.getElementById('metrics-grid').innerHTML=`
+    <div class="metric"><div class="metric-label">Assigned scope</div><div class="metric-value">${total}</div><div class="metric-sub">Active pipeline</div></div>
+    <div class="metric"><div class="metric-label">Completed</div><div class="metric-value" style="color:#3B6D11">${done}</div><div class="metric-sub">${total ? Math.round(done/total*100) : 0}% done</div></div>
+    <div class="metric"><div class="metric-label">Blocked</div><div class="metric-value" style="color:#A32D2D">${blocked}</div><div class="metric-sub">Need attention</div></div>
+    <div class="metric"><div class="metric-label">Active clients</div><div class="metric-value">${clientsList.length}</div><div class="metric-sub">${activeTargetsCount} matching metrics</div></div>
+  `;
+  
+  document.getElementById('dash-targets').innerHTML=filteredTargets.length?filteredTargets.slice(0,6).map(t=>{
+    const sp=t.sales?Math.min(100,Math.round(t.salesAch/t.sales*100)):0;
+    const pp=t.profit?Math.min(100,Math.round(t.profitAch/t.profit*100)):0;
+    const p=t.sales?sp:pp;
+    return `<div style="margin-bottom:12px;padding-bottom:12px;border-bottom:0.5px solid var(--color-border-tertiary)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;font-weight:500">${t.client} <small style="color:var(--color-text-secondary)">(${t.month})</small></span><span style="font-size:12px;color:var(--color-text-secondary)">${p}%</span></div>
+      <div class="progress-bar"><div class="progress-fill ${p>=80?'success':p>=50?'':'warn'}" style="width:${p}%"></div></div>
+    </div>`;
+  }).join(''):'<div style="font-size:13px;color:var(--color-text-secondary)">No targets match selected date scope.</div>';
+
+  const recent=dataset.slice(-5).reverse();
+  document.getElementById('dash-tasks').innerHTML=recent.length ? recent.map(t=>`
+    <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;padding-bottom:10px;border-bottom:0.5px solid var(--color-border-tertiary)">
+      <input type="checkbox" class="task-checkbox-toggle" style="margin-top: 2px;" ${t.status==='Done'?'checked':''} id="chk-dash-${t.id}">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:500; ${t.status==='Done' ? 'text-decoration: line-through; color: var(--color-text-secondary);' : ''}">${t.title}</div>
+        <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px">${t.client} · Due: ${t.due||'None'}</div>
+      </div>
+      ${statusBadge(t.status)}
+    </div>
+  `).join('') : '<div style="font-size:12px; color:var(--color-text-secondary); text-align:center; padding:12px 0;">No tasks match selected date scope.</div>';
+
+  recent.forEach(t => { document.getElementById(`chk-dash-${t.id}`).onclick = function() { dynamicCheckboxCompletion(t.id, this); }; });
+}
+
+function renderTargetsPage(){
+  const tabsEl=document.getElementById('month-tabs');
+  tabsEl.innerHTML=MONTHS.map(m=>`<button class="month-tab ${m===activeMonth?'active':''}" id="mbtn-${m}">${m}</button>`).join('');
+  MONTHS.forEach(m => { document.getElementById(`mbtn-${m}`).onclick = function() { activeMonth=m; renderTargetsPage(); }; });
+
+  const yr=document.getElementById('target-year-sel').value || new Date().getFullYear().toString();
+  const filtered=targets.filter(t=>t.month===activeMonth&&t.year===yr && targetPassesGlobalDateFilter(t));
+  const grid=document.getElementById('target-grid');
+  const isAdmin = (activeUserSession && activeUserSession.role === 'admin');
+  
+  if(!filtered.length){
+    grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><i class="ti ti-target"></i>No active targets found within current selectors.</div>`;
+    return;
+  }
+  grid.innerHTML=filtered.map(t=>{
+    const sp=t.sales?Math.min(100,Math.round(t.salesAch/t.sales*100)):null;
+    const pp=t.profit?Math.min(100,Math.round(t.profitAch/t.profit*100)):null;
+    return `<div class="target-card">
+      <div class="target-card-header">
+        <span class="target-client">${t.client}</span>
+        <span class="hide-on-pdf" style="display:${isAdmin ? 'flex' : 'none'};gap:6px">
+          <button class="icon-btn" id="edt-tgt-${t.id}"><i class="ti ti-edit" style="font-size:14px"></i></button>
+          <button class="icon-btn" id="del-tgt-${t.id}"><i class="ti ti-trash" style="font-size:14px"></i></button>
+        </span>
+      </div>
+      ${t.sales?`<div class="target-row"><span class="target-label">Sales target</span><span class="target-val">${fmt(t.sales)}</span></div>
+      <div class="target-row"><span class="target-label">Sales achieved</span><span class="target-val achieved">${fmt(t.salesAch)}</span></div>
+      <div style="margin:8px 0"><div class="progress-bar"><div class="progress-fill ${sp>=80?'success':sp>=50?'':'warn'}" style="width:${sp}%"></div></div></div>`:''}
+      ${t.profit?`<div class="target-row"><span class="target-label">Profit target</span><span class="target-val">${fmt(t.profit)}</span></div>
+      <div class="target-row"><span class="target-label">Profit achieved</span><span class="target-val achieved">${fmt(t.profitAch)}</span></div>
+      <div style="margin:8px 0"><div class="progress-bar"><div class="progress-fill ${pp>=80?'success':pp>=50?'':'warn'}" style="width:${pp}%"></div></div></div>`:''}
+      ${t.instructions?`<div style="margin-top:8px; font-size:11px; background:var(--color-background-secondary); padding:6px; border-radius:4px; border-left:2px solid #185FA5;"><strong>Instructions:</strong> ${t.instructions}</div>`:''}
+    </div>`;
+  }).join('');
+
+  if(isAdmin) {
+    filtered.forEach(t => {
+      const editBtn = document.getElementById(`edt-tgt-${t.id}`);
+      const delBtn = document.getElementById(`del-tgt-${t.id}`);
+      if(editBtn) editBtn.onclick = function() { editTarget(t.id); };
+      if(delBtn) delBtn.onclick = function() { deleteTarget(t.id); };
+    });
+  }
+}
+
+function renderTasksPage(){
+  const search=(document.getElementById('task-search').value||'').toLowerCase();
+  const dataset = processTaskSecurityIsolationPool(); 
+  const isAdmin = (activeUserSession && activeUserSession.role === 'admin');
+  
+  let filtered=dataset.filter(t=>{
+    if(taskFilter!=='all'&&t.status!==taskFilter)return false;
+    if(search&&!t.title.toLowerCase().includes(search)&&!t.client.toLowerCase().includes(search)&&!t.assign.toLowerCase().includes(search))return false;
+    return true;
+  });
+  
+  const tbody=document.getElementById('tasks-tbody');
+  if(!filtered.length){tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--color-text-secondary)">No tasks match criteria.</td></tr>`;return;}
+  
+  tbody.innerHTML=filtered.map(t=>`<tr>
+    <td style="text-align:center;" class="hide-on-pdf"><input type="checkbox" class="task-checkbox-toggle" ${t.status==='Done'?'checked':''} id="chk-tbl-${t.id}"></td>
+    <td><div style="font-weight:500; ${t.status==='Done'?'text-decoration:line-through;color:var(--color-text-secondary);':''}">${t.title}</div></td>
+    <td><span class="client-tag">${t.client}</span></td>
+    <td>${t.assign}</td>
+    <td style="color:var(--color-text-secondary)">${t.due||'—'}</td>
+    <td>${t.type}</td>
+    <td>${statusBadge(t.status)}</td>
+    <td class="hide-on-pdf" style="display:${isAdmin ? 'table-cell' : 'none'};">
+      <div style="display:flex;gap:4px">
+        <button class="icon-btn" id="edt-tsk-${t.id}"><i class="ti ti-edit"></i></button>
+        <button class="icon-btn" id="del-tsk-${t.id}"><i class="ti ti-trash"></i></button>
+      </div>
+    </td>
+  </tr>`).join('');
+
+  filtered.forEach(t => {
+    const chk = document.getElementById(`chk-tbl-${t.id}`);
+    if(chk) chk.onclick = function() { dynamicCheckboxCompletion(t.id, this); };
+    if(isAdmin) {
+      const editBtn = document.getElementById(`edt-tsk-${t.id}`);
+      const delBtn = document.getElementById(`del-tsk-${t.id}`);
+      if(editBtn) editBtn.onclick = function() { editTask(t.id); };
+      if(delBtn) delBtn.onclick = function() { deleteTask(t.id); };
+    }
+  });
+}
+
+function renderKanban(){
+  const cf=document.getElementById('kanban-client-filter').value;
+  const statuses=['Pending','In Progress','Review','Blocked','Done'];
+  const board=document.getElementById('kanban-board');
+  const dataset = processTaskSecurityIsolationPool(); 
+  
+  board.innerHTML=statuses.map(s=>{
+    const col=dataset.filter(t=>t.status===s&&(!cf||t.client===cf));
+    return `<div class="k-col">
+      <div class="k-col-header"><span>${s}</span><span class="k-count">${col.length}</span></div>
+      ${col.length?col.map(t=>`<div class="k-card">
+        <div class="k-card-title" style="${t.status==='Done'?'text-decoration:line-through;color:var(--color-text-secondary);':''}">${t.title}</div>
+        <div><span class="client-tag" style="font-size:11px">${t.client}</span></div>
+        <div class="k-card-meta">
+          <input type="checkbox" class="task-checkbox-toggle hide-on-pdf" style="width:13px; height:13px;" ${t.status==='Done'?'checked':''} id="chk-kb-${t.id}">
+          <span style="font-size:11px;color:var(--color-text-secondary)">Due: ${t.due||'—'}</span>
+        </div>
+      </div>`).join(''):`<div style="font-size:12px;color:var(--color-text-secondary);text-align:center;padding:16px 0">Empty</div>`}
+    </div>`;
+  }).join('');
+
+  statuses.forEach(s => {
+    dataset.filter(t=>t.status===s&&(!cf||t.client===cf)).forEach(t => {
+      const chk = document.getElementById(`chk-kb-${t.id}`);
+      if(chk) chk.onclick = function() { dynamicCheckboxCompletion(t.id, this); };
+    });
+  });
+}
+
+function renderFinancialsPage() {
+  if(!activeUserSession || activeUserSession.role !== 'admin') return;
+
+  let totalIncome = 0;
+  let totalExpense = 0;
+  let incomeByClient = {};
+  let expenseByCategory = {};
+  
+  clientsList.forEach(c => incomeByClient[c.name] = 0);
+  EXPENSE_CATEGORIES.forEach(cat => expenseByCategory[cat] = 0);
+
+  const activeFinancials = financialEntries.filter(e => itemPassesGlobalDateFilter(e.date));
+  activeFinancials.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  activeFinancials.forEach(entry => {
+    const amt = parseFloat(entry.amount) || 0;
+    if(entry.type === 'Income') {
+      totalIncome += amt;
+      incomeByClient[entry.allocation] = (incomeByClient[entry.allocation] || 0) + amt;
+    } else {
+      totalExpense += amt;
+      expenseByCategory[entry.allocation] = (expenseByCategory[entry.allocation] || 0) + amt;
+    }
+  });
+
+  const netProfit = totalIncome - totalExpense;
+
+  document.getElementById('fin-metric-income').textContent = fmtCurrency(totalIncome);
+  document.getElementById('fin-metric-expense').textContent = fmtCurrency(totalExpense);
+  const profitEl = document.getElementById('fin-metric-profit');
+  profitEl.textContent = fmtCurrency(netProfit);
+  profitEl.style.color = netProfit >= 0 ? '#3B6D11' : '#A32D2D';
+
+  let plHtml = ``;
+  plHtml += `<tr class="pl-section-row"><td>1. Revenue Streams (Inbound Income)</td><td></td></tr>`;
+  clientsList.forEach(c => {
+    if(incomeByClient[c.name] > 0) plHtml += `<tr><td style="padding-left: 24px;">Revenue · ${c.name}</td><td style="text-align: right;" class="txt-income">${fmtCurrency(incomeByClient[c.name])}</td></tr>`;
+  });
+  plHtml += `<tr style="font-weight:600; border-top: 1px solid var(--color-border-secondary)"><td>Total Operational Revenue</td><td style="text-align: right;" class="txt-income">${fmtCurrency(totalIncome)}</td></tr>`;
+  
+  plHtml += `<tr style="height: 14px;"><td colspan="2"></td></tr>`;
+  plHtml += `<tr class="pl-section-row"><td>2. Operating Disbursements (Outbound Expenses)</td><td></td></tr>`;
+  EXPENSE_CATEGORIES.forEach(cat => {
+    if(expenseByCategory[cat] > 0) plHtml += `<tr><td style="padding-left: 24px;">Cost center · ${cat}</td><td style="text-align: right;" class="txt-expense">(${fmtCurrency(expenseByCategory[cat])})</td></tr>`;
+  });
+  plHtml += `<tr style="font-weight:600; border-top: 1px solid var(--color-border-secondary)"><td>Total Operating Expenditures</td><td style="text-align: right;" class="txt-expense">(${fmtCurrency(totalExpense)})</td></tr>`;
+  plHtml += `<tr style="height: 20px;"><td colspan="2"></td></tr>`;
+  plHtml += `<tr class="pl-total-row"><td>NET RETAINED BUSINESS PROFIT / (LOSS)</td><td style="text-align: right; color: ${netProfit >= 0 ? '#3B6D11' : '#A32D2D'}">${fmtCurrency(netProfit)}</td></tr>`;
+
+  document.getElementById('pl-statement-body').innerHTML = plHtml;
+
+  const ledgerTbody = document.getElementById('financial-ledger-tbody');
+  if(!activeFinancials.length) {
+    ledgerTbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:20px; color:var(--color-text-secondary);">No ledger records found within range.</td></tr>`;
+    return;
+  }
+
+  ledgerTbody.innerHTML = activeFinancials.map(e => `
+    <tr>
+      <td><span style="font-size:12px; font-family:monospace;">${e.date}</span></td>
+      <td><span class="badge ${e.type === 'Income' ? 'badge-done' : 'badge-blocked'}">${e.type}</span></td>
+      <td>
+        <strong>${e.allocation}</strong>
+        <div style="font-size:11px; color:var(--color-text-secondary);">${e.notes||''}</div>
+        ${e.attachmentUrl ? `<a href="${e.attachmentUrl}" target="_blank" class="attachment-link-btn hide-on-pdf"><i class="ti ti-paperclip"></i> View Receipt</a>` : ''}
+      </td>
+      <td class="${e.type === 'Income' ? 'txt-income' : 'txt-expense'}"><strong>${e.type === 'Income' ? '+' : '-'}${parseFloat(e.amount).toLocaleString()}</strong></td>
+      <td class="hide-on-pdf"><button class="icon-btn" id="del-fin-${e.id}"><i class="ti ti-trash"></i></button></td>
+    </tr>
+  `).join('');
+
+  activeFinancials.forEach(e => {
+    const delBtn = document.getElementById(`del-fin-${e.id}`);
+    if(delBtn) delBtn.onclick = function() { deleteFinancialEntry(e.id); };
+  });
+}
+
+function renderClientsPage() {
+  if(!activeUserSession || activeUserSession.role !== 'admin') return;
+  const tbody = document.getElementById('clients-table-body');
+  if(!clientsList.length) {
+    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center; padding:24px; color:var(--color-text-secondary);">No active client records registered.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = clientsList.map(c => `
+    <tr>
+      <td><strong>${c.name}</strong></td>
+      <td style="text-align:center;"><button class="icon-btn" id="del-cli-${c.id}" title="Remove Client Account"><i class="ti ti-trash"></i></button></td>
+    </tr>
+  `).join('');
+
+  clientsList.forEach(c => {
+    document.getElementById(`del-cli-${c.id}`).onclick = function() { deleteClient(c.id, c.name); };
+  });
+}
+
+function renderEmployeesPage() {
+  const tableBody = document.getElementById('employees-table-body');
+  if(!systemUsers.length) {
+    tableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--color-text-secondary);">No active credential records.</td></tr>`;
+    return;
+  }
+  tableBody.innerHTML = systemUsers.map(user => `
+    <tr>
+      <td><strong>${user.name}</strong></td>
+      <td><code>${user.username}</code></td>
+      <td><span style="font-family: monospace;">${user.password}</span></td>
+      <td style="text-align: center;">
+        <span class="badge ${user.role === 'admin' ? 'badge-admin' : 'badge-inprogress'} role-badge-clickable" 
+              id="role-switch-${user.username}" 
+              title="Click to change privilege authority role mapping">
+          ${user.role === 'admin' ? 'Administrator' : 'Employee Status'}
+        </span>
+      </td>
+      <td>
+        <div style="display: flex; gap: 4px; justify-content: center;">
+          <button class="icon-btn" id="edt-emp-${user.username}"><i class="ti ti-edit"></i></button>
+          <button class="icon-btn" id="del-emp-${user.username}" ${user.username === 'admin' ? 'disabled style="opacity:0.3"' : ''}><i class="ti ti-trash"></i></button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  systemUsers.forEach(user => {
+    if(user.username !== 'admin') {
+      document.getElementById(`role-switch-${user.username}`).onclick = function() { toggleUserSecurityRole(user.username, user.role); };
+    }
+    const editBtn = document.getElementById(`edt-emp-${user.username}`);
+    const delBtn = document.getElementById(`del-emp-${user.username}`);
+    if(editBtn) editBtn.onclick = function() { editEmployee(user.username); };
+    if(delBtn && user.username !== 'admin') delBtn.onclick = function() { deleteEmployee(user.username); };
+  });
+}
+
+async function toggleUserSecurityRole(username, currentRole) {
+  const targetNewRole = currentRole === 'admin' ? 'employee' : 'admin';
+  if(!confirm(`Are you sure you want to change user "${username}"'s role to ${targetNewRole.toUpperCase()}?`)) return;
+  
+  const userIndex = systemUsers.findIndex(u => u.username === username);
+  if(userIndex !== -1) {
+    systemUsers[userIndex].role = targetNewRole;
+    await gsUpsert('users', systemUsers[userIndex]);
+    showActionToast(`Role updated.`);
+    if(activeUserSession && activeUserSession.username === username) {
+      activeUserSession.role = targetNewRole;
+      enforceRoleBasedSecurity(activeUserSession);
+    }
+    refreshActiveUIPages();
+  }
+}
+
+window.toggleExportMenu = function(e) {
+  e.stopPropagation();
+  document.getElementById('fin-export-menu').classList.toggle('open');
+};
+
+document.addEventListener('click', () => {
+  const menu = document.getElementById('fin-export-menu');
+  if(menu) menu.classList.remove('open');
+});
+
+function getActiveFilterRangeStr() {
+  const s = document.getElementById('g-start-date').value;
+  const e = document.getElementById('g-end-date').value;
+  if(s && e) return `Range Slicer Filter: ${s} to ${e}`;
+  if(s) return `Slicer Starting from: ${s}`;
+  if(e) return `Slicer Up to: ${e}`;
+  return 'Full Balanced Ledger Pipeline Scope';
+}
+
+// ==========================================
+// 📊 EXCEL EXPORT CONTROLLERS (SheetJS Engine)
+// ==========================================
+window.exportPLToExcel = function() {
+  const activeFinancials = financialEntries.filter(e => itemPassesGlobalDateFilter(e.date));
+  let income = 0, expense = 0;
+  let clientMap = {}, catMap = {};
+  
+  clientsList.forEach(c => clientMap[c.name] = 0);
+  EXPENSE_CATEGORIES.forEach(cat => catMap[cat] = 0);
+  
+  activeFinancials.forEach(e => {
+    const a = parseFloat(e.amount)||0;
+    if(e.type === 'Income') { income += a; if(clientMap[e.allocation] !== undefined) clientMap[e.allocation] += a; }
+    else { expense += a; catMap[e.allocation] += a; }
+  });
+
+  let rows = [
+    ["ECOMME LOGIC - PROFIT & LOSS STATEMENT"],
+    [getActiveFilterRangeStr()],
+    [],
+    ["Account Category Ledger", "Amount (PKR)"],
+    ["1. REVENUE STREAMS (INCOME)"]
+  ];
+
+  clientsList.forEach(c => {
+    if(clientMap[c.name] > 0) rows.push([`   Revenue · ${c.name}`, clientMap[c.name]]);
+  });
+  rows.push(["TOTAL OPERATIONAL REVENUE", income]);
+  rows.push([]);
+  rows.push(["2. OPERATING DISBURSEMENTS (EXPENSES)"]);
+  EXPENSE_CATEGORIES.forEach(cat => {
+    if(catMap[cat] > 0) rows.push([`   Cost Center · ${cat}`, -catMap[cat]]);
+  });
+  rows.push(["TOTAL OPERATING EXPENDITURES", -expense]);
+  rows.push([]);
+  rows.push(["NET RETAINED BUSINESS YIELD PROFIT / (LOSS)", income - expense]);
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, "Profit and Loss Statement");
+  XLSX.writeFile(wb, `Profit_Loss_Statement_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+window.exportLedgerToExcel = function() {
+  const activeFinancials = financialEntries.filter(e => itemPassesGlobalDateFilter(e.date));
+  activeFinancials.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  let rows = [
+    ["ECOMME LOGIC - CUSTOMER TRANSACTION LEDGER LOG"],
+    [getActiveFilterRangeStr()],
+    [],
+    ["Settlement Date", "Transaction Type", "Allocation / Client Reference", "Memo Notes", "Amount (PKR)"]
+  ];
+
+  activeFinancials.forEach(e => {
+    rows.push([e.date, e.type, e.allocation, e.notes || '', e.type === 'Income' ? parseFloat(e.amount) : -parseFloat(e.amount)]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  XLSX.utils.book_append_sheet(wb, ws, "Customer Transaction Ledger");
+  XLSX.writeFile(wb, `Customer_Transaction_Ledger_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+// ==========================================
+// 📑 PDF EXPORT CONTROLLERS (html2pdf Engine)
+// ==========================================
+window.exportPLToPDF = function() {
+  const element = document.createElement('div');
+  element.className = 'pdf-print-container';
+  
+  const innerContent = document.getElementById('pl-statement-card-node').innerHTML;
+  element.innerHTML = `
+    <div class="pdf-header-block">
+      <div class="pdf-title">Ecomme Logic — Corporate Financial Statement</div>
+      <div class="pdf-meta-text">Profit and Loss Statement | Generated: ${new Date().toLocaleDateString()}</div>
+      <div class="pdf-meta-text" style="font-weight:bold; color:#185FA5;">${getActiveFilterRangeStr()}</div>
+    </div>
+    <div style="background:#fff; border:1px solid #ccc; padding:15px; border-radius:8px;">
+      ${innerContent}
+    </div>
+  `;
+
+  const opt = {
+    margin: 15, filename: `Profit_Loss_Statement_${new Date().toISOString().split('T')[0]}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+  html2pdf().set(opt).from(element).save();
+};
+
+window.exportLedgerToPDF = function() {
+  const element = document.createElement('div');
+  element.className = 'pdf-print-container';
+  
+  const innerContent = document.getElementById('ledger-log-card-node').innerHTML;
+  element.innerHTML = `
+    <div class="pdf-header-block">
+      <div class="pdf-title">Ecomme Logic — Customer Transaction Ledger</div>
+      <div class="pdf-meta-text">Audit Trail Ledger Statements Logs | Generated: ${new Date().toLocaleDateString()}</div>
+      <div class="pdf-meta-text" style="font-weight:bold; color:#185FA5;">${getActiveFilterRangeStr()}</div>
+    </div>
+    <div style="background:#fff; border:1px solid #ccc; padding:15px; border-radius:8px;">
+      ${innerContent}
+    </div>
+    <style>
+      .hide-on-pdf { display: none !important; }
+      table { width:100%; border-collapse:collapse; margin-top:10px; }
+      th { background:#f5f5f5; padding:8px; font-weight:bold; border-bottom:2px solid #ccc; font-size:11px; }
+      td { padding:8px; border-bottom:1px solid #eee; font-size:11px; }
+    </style>
+  `;
+
+  const opt = {
+    margin: 15, filename: `Customer_Transaction_Ledger_${new Date().toISOString().split('T')[0]}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+  };
+  html2pdf().set(opt).from(element).save();
+};
+
+window.triggerUniversalActivePagePDFExport = function() {
+  if(!activeUserSession || activeUserSession.role !== 'admin') return;
+
+  const activeTabEl = document.querySelector('.nav-btn.active');
+  if(!activeTabEl) return;
+  const currentTabId = activeTabEl.id.replace('nav-', '');
+
+  let reportTitle = "Management Status Report";
+  let targetNodeId = null;
+
+  if (currentTabId === 'dashboard') {
+    reportTitle = "Corporate Activity Pipeline Dashboard Summary";
+    targetNodeId = "pdf-printable-dashboard-scope";
+  } else if (currentTabId === 'targets') {
+    reportTitle = `Monthly Client Target Assessment Plan (${activeMonth})`;
+    targetNodeId = "pdf-printable-targets-scope";
+  } else if (currentTabId === 'tasks') {
+    reportTitle = "Comprehensive Operational Task Ledger Registry";
+    targetNodeId = "pdf-printable-tasks-scope";
+  } else if (currentTabId === 'kanban') {
+    reportTitle = "Workflow Matrix Sprint Pipeline Board Snapshot";
+    targetNodeId = "pdf-printable-kanban-scope";
+  } else if (currentTabId === 'financials') {
+    reportTitle = "Integrated Financial Accounting Ledger Records";
+    targetNodeId = "pdf-printable-financials-scope";
+  } else {
+    alert("This documentation zone registry cannot be converted directly into compliant business summaries.");
+    return;
+  }
+
+  const captureTarget = document.getElementById(targetNodeId);
+  if (!captureTarget) {
+    alert("Unable to compile active document segment.");
+    return;
+  }
+
+  const element = document.createElement('div');
+  element.className = 'pdf-print-container';
+  element.innerHTML = `
+    <div class="pdf-header-block">
+      <div class="pdf-title">Ecomme Logic — Executive Management Data Profile</div>
+      <div class="pdf-meta-text">${reportTitle} | Compiled: ${new Date().toLocaleDateString()}</div>
+      <div class="pdf-meta-text" style="font-weight:bold; color:#185FA5;">${getActiveFilterRangeStr()}</div>
+    </div>
+    <div>
+      ${captureTarget.innerHTML}
+    </div>
+    <style>
+      .hide-on-pdf { display: none !important; }
+      table { width:100%; border-collapse:collapse; margin-top:10px; }
+      th { background:#f5f5f5; padding:8px; font-weight:bold; border-bottom:2px solid #ccc; font-size:11px; color:#555; }
+      td { padding:10px 8px; border-bottom:1px solid #eee; font-size:11px; color:#111; }
+      .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 20px; }
+      .metric { border: 1px solid #ccc; padding: 12px; border-radius: 6px; background: #fafafa; }
+      .metric-label { font-size: 10px; color: #555; text-transform: uppercase; }
+      .metric-value { font-size: 18px; font-weight: bold; margin-top: 4px; }
+      .metric-sub { font-size: 9px; color: #777; }
+      .progress-bar { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
+      .progress-fill { height: 100%; background: #185FA5; }
+      .target-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .target-card { border: 1px solid #ddd; padding: 12px; border-radius: 6px; background: #fff; }
+      .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; align-items: start; }
+      .k-col { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 8px; }
+      .k-col-header { font-weight: bold; font-size: 11px; border-bottom: 1px solid #ccc; padding-bottom: 4px; margin-bottom: 6px; }
+      .k-card { background: #fff; border: 1px solid #e0e0e0; padding: 8px; margin-bottom: 6px; border-radius: 4px; }
+      .k-card-title { font-size: 11px; font-weight: 500; }
+      .badge { font-size: 9px; padding: 2px 6px; border-radius: 10px; border: 1px solid #aaa; display: inline-block; }
+      .fin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+      .card { border: 1px solid #ccc; padding: 15px; border-radius: 6px; background: #fff; margin-bottom: 12px; }
+    </style>
+  `;
+
+  const opt = {
+    margin: 12,
+    filename: `EcommeLogic_${currentTabId.toUpperCase()}_Report_${new Date().toISOString().split('T')[0]}.pdf`,
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, logging: false },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: (currentTabId === 'kanban' || currentTabId === 'tasks' ? 'landscape' : 'portrait') }
+  };
+  html2pdf().set(opt).from(element).save();
+};
+
+window.openFinancialModal = function(type) {
+  transactionFlowType = type;
+  document.getElementById('fin-modal-title').textContent = `Post New ${type} Voucher Entry`;
+  document.getElementById('f-type-display').value = type;
+  document.getElementById('f-type-display').style.color = type === 'Income' ? '#3B6D11' : '#A32D2D';
+  document.getElementById('client-alloc-select-block').style.display = type === 'Income' ? 'block' : 'none';
+  document.getElementById('expense-cat-select-block').style.display = type === 'Expense' ? 'block' : 'none';
+  ['f-amount', 'f-notes', 'f-attachment'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  document.getElementById('f-client-alloc').value = ''; document.getElementById('f-expense-cat').value = '';
+  
+  const btn = document.getElementById('f-submit-btn');
+  btn.disabled = false; btn.innerHTML = `<i class="ti ti-check"></i> Post Transaction`;
+  document.getElementById('financial-modal-overlay').classList.add('open');
+};
+
+const fileToBase64 = (file) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = error => reject(error);
+});
+
+window.saveFinancialEntry = async function() {
+  const amt = parseFloat(document.getElementById('f-amount').value);
+  const date = document.getElementById('f-date').value;
+  const notes = document.getElementById('f-notes').value.trim();
+  const fileInput = document.getElementById('f-attachment');
+  const submitBtn = document.getElementById('f-submit-btn');
+
+  if(!amt || !date) { alert('Amount and Date are required.'); return; }
+  let allocation = (transactionFlowType === 'Income') ? document.getElementById('f-client-alloc').value : document.getElementById('f-expense-cat').value;
+  if(!allocation) { alert('Please choose validation ledger profile reference.'); return; }
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = `<i class="ti ti-loader animate-spin"></i> Uploading Data...`;
+
+  let attachmentUrl = "";
+
+  try {
+    if (fileInput.files.length > 0) {
+      attachmentUrl = await fileToBase64(fileInput.files[0]);
+    }
+
+    const entry = {
+      id: Date.now().toString(),
+      type: transactionFlowType, 
+      amount: amt, 
+      date, 
+      allocation, 
+      notes, 
+      attachmentUrl,
+      timestamp: new Date().getTime() 
+    };
+
+    financialEntries.push(entry);
+    showLoadingOverlay('Posting transaction…');
+    await gsUpsert('financials', entry);
+    hideLoadingOverlay();
+
+    closeModals();
+    showActionToast("Voucher ledger transaction record processed successfully.");
+    refreshActiveUIPages();
+  } catch(e) { 
+    console.error("Local Storage Upload Fault: ", e); 
+    alert("Transaction tracking synchronization failure.");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = `<i class="ti ti-check"></i> Post Transaction`;
+  }
+};
+
+async function deleteFinancialEntry(id) {
+  if(!confirm('Remove this ledger entry?')) return;
+  showLoadingOverlay('Removing entry…');
+  await gsDelete('financials', id);
+  hideLoadingOverlay();
+  financialEntries = financialEntries.filter(e => e.id !== id);
+  showActionToast("Transaction removed.");
+  refreshActiveUIPages();
+}
+
+window.openClientModal = function() {
+  if(activeUserSession.role !== 'admin') return;
+  document.getElementById('c-name').value = "";
+  document.getElementById('client-modal-overlay').classList.add('open');
+};
+
+window.saveClient = async function() {
+  const clientNameStr = document.getElementById('c-name').value.trim();
+  if(!clientNameStr) { alert("Please provide a valid client designation."); return; }
+  if(clientsList.some(c => c.name.toLowerCase() === clientNameStr.toLowerCase())) { alert("This client label already exists."); return; }
+  const record = { id: Date.now().toString(), name: clientNameStr };
+  showLoadingOverlay('Saving client…');
+  await gsUpsert('clients', record);
+  hideLoadingOverlay();
+  clientsList.push(record);
+  initSelects();
+  closeModals();
+  showActionToast('Client saved.');
+  refreshActiveUIPages();
+};
+
+async function deleteClient(id, name) {
+  if(!confirm(`Delete client "${name}"?`)) return;
+  showLoadingOverlay('Removing client…');
+  await gsDelete('clients', id);
+  hideLoadingOverlay();
+  clientsList = clientsList.filter(c => c.id !== id);
+  initSelects();
+  showActionToast("Client removed.");
+  refreshActiveUIPages();
+}
+
+window.setFilter = function(el, f) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); taskFilter=f; renderTasksPage();
+};
+
+window.openQuickAdd = function() {
+  if(activeUserSession.role !== 'admin') return;
+  editingTaskId=null; document.getElementById('task-modal-title').textContent='Add new task';
+  ['t-title','t-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('t-status').value='Pending'; document.getElementById('t-type').value='Daily';
+  document.getElementById('t-priority').value='Normal'; document.getElementById('t-due').value='';
+  document.getElementById('t-client').value=''; document.getElementById('t-assign').value='';
+  document.getElementById('task-modal-overlay').classList.add('open');
+};
+
+function editTask(id) {
+  const t=tasks.find(x=>x.id===id);if(!t)return;
+  editingTaskId=id; document.getElementById('task-modal-title').textContent='Edit task';
+  document.getElementById('t-title').value=t.title; document.getElementById('t-client').value=t.client;
+  document.getElementById('t-assign').value=t.assign; document.getElementById('t-status').value=t.status;
+  document.getElementById('t-type').value=t.type; document.getElementById('t-due').value=t.due||'';
+  document.getElementById('t-priority').value=t.priority||'Normal'; document.getElementById('t-notes').value=t.notes||'';
+  document.getElementById('task-modal-overlay').classList.add('open');
+}
+
+window.saveTask = async function() {
+  const title=document.getElementById('t-title').value.trim(); if(!title){alert('Task title is required');return;}
+  const obj={ 
+    id: editingTaskId || Date.now().toString(),
+    title, client:document.getElementById('t-client').value, assign:document.getElementById('t-assign').value, 
+    status:document.getElementById('t-status').value, type:document.getElementById('t-type').value, 
+    due:document.getElementById('t-due').value, priority:document.getElementById('t-priority').value, 
+    notes:document.getElementById('t-notes').value 
+  };
+  showLoadingOverlay('Saving task…');
+  await gsUpsert('tasks', obj);
+  hideLoadingOverlay();
+  if(editingTaskId) { 
+    const idx = tasks.findIndex(t => t.id === editingTaskId);
+    if(idx !== -1) tasks[idx] = obj;
+    showActionToast("Task updated successfully.");
+  } else { 
+    tasks.push(obj);
+    showActionToast("Task saved successfully.");
+  }
+  closeModals();
+  refreshActiveUIPages();
+};
+
+async function deleteTask(id){ 
+  if(!confirm('Delete this task?'))return;
+  showLoadingOverlay('Deleting task…');
+  await gsDelete('tasks', id);
+  hideLoadingOverlay();
+  tasks = tasks.filter(t => t.id !== id.toString());
+  showActionToast("Task removed.");
+  refreshActiveUIPages();
+}
+
+window.openTargetModal = function() {
+  if(activeUserSession.role !== 'admin') return;
+  editingTargetId = null; document.getElementById('target-modal-header-text').textContent = 'Set client target';
+  document.getElementById('tgt-client').value=''; ['tgt-sales','tgt-profit','tgt-sales-ach','tgt-profit-ach','tgt-notes','tgt-instructions'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('tgt-month').value=activeMonth; document.getElementById('target-modal-overlay').classList.add('open');
+};
+
+function editTarget(id){
+  const t=targets.find(x=>x.id===id);if(!t)return;
+  editingTargetId = id; document.getElementById('target-modal-header-text').textContent = 'Edit client target';
+  document.getElementById('tgt-client').value=t.client; document.getElementById('tgt-month').value=t.month;
+  document.getElementById('tgt-sales').value=t.sales||''; document.getElementById('tgt-profit').value=t.profit||'';
+  document.getElementById('tgt-sales-ach').value=t.salesAch||''; document.getElementById('tgt-profit-ach').value=t.profitAch||'';
+  document.getElementById('tgt-notes').value=t.notes||''; 
+  document.getElementById('tgt-instructions').value=t.instructions||'';
+  document.getElementById('target-modal-overlay').classList.add('open');
+}
+
+window.saveTarget = async function() {
+  const client=document.getElementById('tgt-client').value; if(!client){alert('Select a client');return;}
+  const obj={ 
+    id: editingTargetId || Date.now().toString(),
+    client, month:document.getElementById('tgt-month').value, year:document.getElementById('target-year-sel').value || new Date().getFullYear().toString(), 
+    sales:parseFloat(document.getElementById('tgt-sales').value)||0, profit:parseFloat(document.getElementById('tgt-profit').value)||0, 
+    salesAch:parseFloat(document.getElementById('tgt-sales-ach').value)||0, profitAch:parseFloat(document.getElementById('tgt-profit-ach').value)||0, 
+    notes:document.getElementById('tgt-notes').value, instructions:document.getElementById('tgt-instructions').value.trim() 
+  };
+  showLoadingOverlay('Saving target…');
+  await gsUpsert('targets', obj);
+  hideLoadingOverlay();
+  if(editingTargetId){ 
+    const idx = targets.findIndex(t => t.id === editingTargetId);
+    if(idx !== -1) targets[idx] = obj;
+    showActionToast("Target updated successfully.");
+  } else { 
+    targets.push(obj);
+    showActionToast("Target saved successfully.");
+  }
+  closeModals();
+  refreshActiveUIPages();
+};
+
+async function deleteTarget(id){ 
+  if(!confirm('Delete this target?'))return;
+  showLoadingOverlay('Deleting target…');
+  await gsDelete('targets', id);
+  hideLoadingOverlay();
+  targets = targets.filter(t => t.id !== id.toString());
+  showActionToast("Target removed.");
+  refreshActiveUIPages();
+}
+
+window.openEmployeeModal = function() {
+  if(activeUserSession.role !== 'admin') return;
+  editingEmployeeUsername = null; document.getElementById('employee-modal-title').textContent = 'Create User Profile Account';
+  document.getElementById('emp-username').disabled = false; ['emp-name', 'emp-username', 'emp-password'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('emp-role').value = "employee";
+  document.getElementById('employee-modal-overlay').classList.add('open');
+};
+
+function editEmployee(username) {
+  const user = systemUsers.find(u => u.username === username); if(!user) return;
+  editingEmployeeUsername = username; document.getElementById('employee-modal-title').textContent = 'Modify User Profiles Matrix';
+  document.getElementById('emp-name').value = user.name; document.getElementById('emp-username').value = user.username;
+  document.getElementById('emp-username').disabled = true; document.getElementById('emp-password').value = user.password;
+  document.getElementById('emp-role').value = user.role || 'employee';
+  document.getElementById('employee-modal-overlay').classList.add('open');
+}
+
+window.saveEmployee = async function() {
+  const name = document.getElementById('emp-name').value.trim();
+  const username = document.getElementById('emp-username').value.trim().toLowerCase();
+  const password = document.getElementById('emp-password').value.trim();
+  const role = document.getElementById('emp-role').value;
+  
+  if(!name || !username || !password) { alert('All fields required.'); return; }
+  
+  const record = { username, password, name, role };
+  showLoadingOverlay('Saving user…');
+  await gsUpsert('users', record);
+  hideLoadingOverlay();
+
+  if(!editingEmployeeUsername) {
+    if(systemUsers.some(u => u.username.toLowerCase() === username)) { alert('Username taken.'); return; }
+    systemUsers.push(record);
+    showActionToast("User account created.");
+  } else { 
+    const idx = systemUsers.findIndex(u => u.username === editingEmployeeUsername);
+    if(idx !== -1) systemUsers[idx] = { ...systemUsers[idx], name, password, role };
+    showActionToast("User updated.");
+    if(activeUserSession && activeUserSession.username === editingEmployeeUsername) {
+      activeUserSession.role = role;
+      activeUserSession.name = name;
+      enforceRoleBasedSecurity(activeUserSession);
+    }
+  }
+  closeModals();
+  refreshActiveUIPages();
+};
+
+async function deleteEmployee(username) { 
+  if(!confirm(`Remove user '${username}'?`)) return;
+  showLoadingOverlay('Removing user…');
+  await gsDelete('users', null, username);
+  hideLoadingOverlay();
+  systemUsers = systemUsers.filter(u => u.username !== username);
+  showActionToast("User removed.");
+  refreshActiveUIPages();
+}
+
+window.closeModals = function() { document.querySelectorAll('.modal-overlay').forEach(el=>el.classList.remove('open')); editingTargetId=null; editingTaskId=null; editingEmployeeUsername=null; };
+
+window.switchPage = switchPage; window.triggerSecureLogin = triggerSecureLogin; window.triggerSecureLogout = triggerSecureLogout;
+document.querySelectorAll('.modal-overlay').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)window.closeModals()}));
+
+// Initialize local data on script load
+loadLocalData();
+</script>
+</body>
+</html>
